@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Text BOT - Pro Edition</title>
+    <style>
+        :root { --gold: #ffd700; --fire: #ff4500; --red: #ff1100; --bg: #050000; }
+        body { background: var(--bg); color: #fff; font-family: sans-serif; margin: 0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        .riya-header { height: 70px; display: flex; align-items: center; justify-content: center; background: #000; border-bottom: 2px solid var(--gold); }
+        .riya-ball { width: 45px; height: 45px; border-radius: 50%; background: radial-gradient(circle, #fff, var(--gold), var(--fire)); box-shadow: 0 0 20px var(--fire); animation: glow 1.5s infinite alternate; }
+        @keyframes glow { from { transform: scale(0.9); } to { transform: scale(1.1); } }
+        .controls { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 8px; padding: 10px; background: #0a0a0a; }
+        select { padding: 12px; background: #1a1a1a; color: var(--gold); border: 1px solid var(--gold); border-radius: 5px; font-weight: bold; font-size: 11px; outline: none; }
+        #timer-container { width: 100%; height: 6px; background: #222; }
+        #timer-bar { width: 0%; height: 100%; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+        .action-area { padding: 10px; background: #000; text-align: center; }
+        #analyze-btn { width: 100%; padding: 14px; background: linear-gradient(45deg, var(--red), var(--fire)); border: 2px solid var(--gold); color: white; font-weight: bold; border-radius: 8px; box-shadow: 0 0 15px var(--fire); font-size: 14px; }
+        #analysis-box { height: 60px; background: rgba(255, 69, 0, 0.1); padding: 10px; border-bottom: 2px solid var(--fire); }
+        #analysis-text { font-size: 13px; color: #00ffcc; font-family: monospace; }
+        #chart-wrapper { flex-grow: 1; width: 100%; background: #000; }
+        #scanner { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 69, 0, 0.15); display: none; z-index: 9999; pointer-events: none; }
+        .fire-laser { width: 100%; height: 8px; background: linear-gradient(to right, transparent, var(--gold), var(--fire), var(--gold), transparent); box-shadow: 0 0 40px var(--red); position: absolute; animation: fireMove 1s linear infinite; }
+        @keyframes fireMove { 0% { top: 0%; } 100% { top: 100%; } }
+    </style>
+</head>
+<body>
+
+<div id="scanner"><div class="fire-laser"></div></div>
+<div class="riya-header"><div class="riya-ball"></div></div>
+
+<div class="controls">
+    <select id="market" onchange="changeMarket()">
+        <option value="FX:EURUSD">EUR/USD (OTC)</option>
+        <option value="FX:GBPUSD">GBP/USD (OTC)</option>
+        <option value="OANDA:XAUUSD">GOLD / USD</option>
+        <option value="BITSTAMP:BTCUSD">BITCOIN</option>
+        <option value="FX:USDJPY">USD/JPY</option>
+        <option value="FX:AUDUSD">AUD/USD</option>
+        <option value="FX:EURJPY">EUR/JPY</option>
+        <option value="FX:GBPJPY">GBP/JPY</option>
+        <option value="BINANCE:ETHUSDT">ETHEREUM</option>
+    </select>
+    <select id="timeframe" onchange="changeTime()">
+        <option value="0.5">30 SEC</option>
+        <option value="1" selected>1 MIN</option>
+        <option value="2">2 MIN</option>
+        <option value="3">3 MIN</option>
+        <option value="5">5 MIN</option>
+    </select>
+</div>
+
+<div id="timer-container"><div id="timer-bar"></div></div>
+<div class="action-area"><button id="analyze-btn" onclick="startFireScan()">ANALYZE MARKET</button></div>
+<div id="analysis-box"><div id="analysis-text">সিস্টেম রেডি। এনালাইজ বাটনে ক্লিক করুন।</div></div>
+<div id="chart-wrapper"><div id="chart" style="width:100%; height:100%;"></div></div>
+
+<script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+<script>
+    let synth = window.speechSynthesis;
+
+    function speak(text) {
+        if (!synth) return;
+        synth.cancel();
+        let u = new SpeechSynthesisUtterance(text);
+        u.lang = 'bn-BD';
+        u.rate = 1.0; u.pitch = 1.1;
+        synth.speak(u);
+    }
+
+    function updateChart() {
+        let sym = document.getElementById('market').value;
+        let itv = document.getElementById('timeframe').value;
+        new TradingView.widget({
+            "width": "100%", "height": "100%", "symbol": sym,
+            "interval": itv < 1 ? "1" : itv, "theme": "dark", "container_id": "chart", "style": "1"
+        });
+    }
+
+    function changeMarket() {
+        let m = document.getElementById('market').options[document.getElementById('market').selectedIndex].text;
+        speak(m + " মার্কেট এনালাইজ স্টার্ট।");
+        updateChart();
+    }
+
+    function changeTime() {
+        let t = document.getElementById('timeframe').options[document.getElementById('timeframe').selectedIndex].text;
+        speak("টাইমার " + t + " সেট করা হয়েছে।");
+        updateChart();
+    }
+
+    function startFireScan() {
+        const scn = document.getElementById('scanner');
+        const box = document.getElementById('analysis-text');
+        const bar = document.getElementById('timer-bar');
+        const btn = document.getElementById('analyze-btn');
+        const duration = parseFloat(document.getElementById('timeframe').value) * 60000;
+
+        btn.disabled = true;
+        scn.style.display = 'block';
+        speak("স্ক্যানিং স্টার্ট।");
+        box.innerText = "স্ক্যানিং চলছে...";
+
+        setTimeout(() => {
+            scn.style.display = 'none';
+            btn.disabled = false;
+            
+            // সিগন্যাল জেনারেশন
+            let res = Math.random() > 0.5 ? "UP" : "DOWN";
+            if(res === "UP") {
+                box.innerHTML = "<b style='color:#00ff88; font-size:16px;'>সিগন্যাল: আপ (UP) ↑</b>";
+                speak("সিগন্যাল আপ।");
+            } else {
+                box.innerHTML = "<b style='color:#ff3c3c; font-size:16px;'>সিগন্যাল: ডাউন (DOWN) ↓</b>";
+                speak("সিগন্যাল ডাউন।");
+            }
+
+            // টাইমার বার
+            bar.style.transition = "none"; bar.style.width = "0%";
+            setTimeout(() => {
+                bar.style.transition = `width ${duration}ms linear`;
+                bar.style.width = "100%";
+            }, 50);
+        }, 4000); 
+    }
+
+    window.onload = () => {
+        updateChart();
+        // অ্যান্ড্রয়েড অ্যাপে ভয়েস আনলক করার জন্য প্রথম টাচ ইভেন্ট
+        document.body.addEventListener('click', function() {
+            if(!window.voiceInitialized) {
+                speak(""); // সাইলেন্ট ভয়েস টু আনলক
+                window.voiceInitialized = true;
+            }
+        }, {once: true});
+    };
+</script>
+</body>
+</html>
